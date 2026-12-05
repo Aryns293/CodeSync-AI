@@ -1,6 +1,13 @@
 import * as Y from 'yjs';
 import { Room } from '../models/Room.model.js';
-import { rooms, roomData, ydocs, saveTimeouts, roomCompileTime } from './state.js';
+import {
+  rooms,
+  roomData,
+  ydocs,
+  saveTimeouts,
+  roomCompileTime,
+  roomReviewTime,
+} from './state.js';
 
 export async function persistRoomState(
   roomId,
@@ -64,6 +71,7 @@ async function cleanupRoomIfEmpty(roomId) {
   roomData.delete(roomId);
   ydocs.delete(roomId);
   roomCompileTime.delete(roomId);
+  roomReviewTime.delete(roomId);
 }
 
 // Remove the socket from the room, re-broadcast the user list, and clean up

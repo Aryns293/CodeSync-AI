@@ -7,6 +7,32 @@ export const ydocs = new Map();            // roomId → Y.Doc
 export const lastAction = new Map();       // socketId → { [key]: timestamp }
 export const saveTimeouts = new Map();     // roomId → timeout handle
 export const roomCompileTime = new Map();  // roomId → last compile timestamp
+export const roomReviewTime = new Map();   // roomId → last AI review timestamp
+
+/**
+ * Attempts to acquire an exclusive per-room lock with a post-completion cooldown.
+ * Stores Infinity while active; callers must pair acquisition with releaseRoomLock().
+ * @returns {'busy' | 'cooldown' | null} null when acquired, or rejection reason.
+ */
+export function tryAcquireRoomLock(lockMap, roomId, cooldownMs = 5000) {
+  const lastTime = lockMap.get(roomId);
+  if (lastTime === Infinity) return 'busy';
+  if (Date.now() - (lastTime ?? 0) < cooldownMs) return 'cooldown';
+  lockMap.set(roomId, Infinity);
+  return null;
+}
+
+/**
+ * Releases a per-room lock by recording completion time for cooldown tracking,
+ * or removes the entry if the room has already been cleaned up.
+ */
+export function releaseRoomLock(lockMap, roomId) {
+  if (rooms.has(roomId)) {
+    lockMap.set(roomId, Date.now());
+  } else {
+    lockMap.delete(roomId);
+  }
+}
 
 // Per-socket rate limit. Different keys ('compile', 'review') don't interfere.
 export function throttled(socket, key, cooldownMs) {
